@@ -39,14 +39,15 @@ def report_fields(db, report_id: str) -> dict:
 
 
 def list_attachments(db, report, viewer: str) -> list[dict]:
-    from . import access
+    from . import access, signatures
     rows = db.execute(
         "SELECT * FROM attachments WHERE report_id=? ORDER BY created_at, rowid", (report["id"],)).fetchall()
     out = []
     for i, r in enumerate(rows, 1):
         info = access.access_info(db, r, report, for_owner=viewer == "owner")
         item = {"id": r["id"], "no": i, "kind": r["kind"], "mime": r["mime"], "size": r["size"],
-                "created_at": r["created_at"], "access": info}
+                "created_at": r["created_at"], "access": info,
+                "signature": signatures.summary(db, r, for_owner=viewer == "owner")}
         if viewer == "owner" or info["officer_can_view"]:
             item["filename"] = vault.read_text(db, "attachment", r["id"], "filename")
         out.append(item)

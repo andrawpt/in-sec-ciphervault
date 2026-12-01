@@ -134,3 +134,38 @@ CREATE TABLE IF NOT EXISTS email_outbox (
     delivery_mode   TEXT NOT NULL,
     created_at      TEXT NOT NULL
 );
+
+-- Assignment 3: digital signatures ---------------------------------------
+CREATE TABLE IF NOT EXISTS signing_ca (
+    id          TEXT PRIMARY KEY,
+    cert_pem    TEXT NOT NULL,
+    fingerprint TEXT NOT NULL,
+    created_at  TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS signing_keys (
+    user_id     TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    algorithm   TEXT NOT NULL,
+    public_key  TEXT NOT NULL,
+    cert_pem    TEXT NOT NULL,
+    cert_serial TEXT NOT NULL UNIQUE,
+    fingerprint TEXT NOT NULL UNIQUE,
+    not_before  TEXT NOT NULL,
+    not_after   TEXT NOT NULL,
+    created_at  TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS pdf_signatures (
+    id               TEXT PRIMARY KEY,
+    attachment_id    TEXT NOT NULL UNIQUE REFERENCES attachments(id) ON DELETE CASCADE,
+    signer_id        TEXT NOT NULL,
+    cert_serial      TEXT NOT NULL,
+    cert_fingerprint TEXT NOT NULL,
+    field_name       TEXT NOT NULL,
+    original_sha256  TEXT NOT NULL,
+    signed_sha256    TEXT NOT NULL,
+    signed_size      INTEGER NOT NULL,
+    signed_at        TEXT NOT NULL,
+    last_verified_at TEXT,
+    last_verify_ok   INTEGER
+);

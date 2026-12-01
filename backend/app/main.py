@@ -6,13 +6,20 @@ from fastapi.responses import JSONResponse
 
 from .config import get_settings
 from .crypto.suites import IntegrityError
-from .db import init_db
-from .routers import attachments, auth, me, officer, reports, verifications
+from .db import connect, init_db
+from .routers import attachments, auth, me, officer, reports, signatures, verifications
+from .signing import pki
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     init_db()
+    db = connect()
+    try:
+        pki.ensure_ca(db)   # Root CA for document-signing certificates
+        db.commit()
+    finally:
+        db.close()
     yield
 
 
@@ -41,7 +48,8 @@ async def integrity_error(request: Request, exc: IntegrityError):
     return JSONResponse(status_code=500, content={"detail": f"Integrity verification failed: {exc}"})
 
 
-for r in (auth.router, me.router, reports.router, attachments.router, officer.router, verifications.router):
+for r in (auth.router, me.router, reports.router, attachments.router, officer.router, verifications.router,
+          signatures.router):
     app.include_router(r)
 
 
