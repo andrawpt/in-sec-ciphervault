@@ -6,6 +6,7 @@ import EventTimeline from '../../components/EventTimeline'
 import FilePicker from '../../components/FilePicker'
 import VerifyResult from '../../components/VerifyResult'
 import { OwnerAccessPanel, ShareToggle } from '../../components/access'
+import { OwnerSignaturePanel } from '../../components/signature'
 import { Alert, LengthHint, LockIcon, PageHeader, ProgressBar, Spinner, StatusBadge } from '../../components/ui'
 import { STATUS, STATUS_FLOW, detectKind } from '../../lib/constants'
 import { formatBytes, formatDate, formatMs } from '../../lib/format'
@@ -37,11 +38,15 @@ export default function ReportDetail() {
   const [newEvidence, setNewEvidence] = useState([])
   const [upProgress, setUpProgress] = useState(null)
   const [shareNew, setShareNew] = useState(true)
+  const [hasKey, setHasKey] = useState(false)
 
   const load = useCallback(() => api.get(`/reports/${id}`).then(setReport).catch((e) => setError(e.message)), [id])
   useEffect(() => {
     load()
   }, [load])
+  useEffect(() => {
+    api.get('/signing/key').then((k) => setHasKey(k.has_key)).catch(() => {})
+  }, [])
 
   const download = async (a) => {
     setBusy(a.id)
@@ -158,6 +163,7 @@ export default function ReportDetail() {
                     </button>
                   </div>
                   <OwnerAccessPanel attachment={a} closed={closed} onChanged={load} onError={setError} />
+                  <OwnerSignaturePanel attachment={a} hasKey={hasKey} closed={closed} onChanged={load} onError={setError} />
                   <VerifyResult result={verify[a.id]} />
                 </li>
               ))}

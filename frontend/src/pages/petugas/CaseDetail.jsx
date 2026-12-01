@@ -4,6 +4,7 @@ import { api } from '../../api/client'
 import EventTimeline from '../../components/EventTimeline'
 import SecureViewer from '../../components/SecureViewer'
 import { AccessBadge } from '../../components/access'
+import { SignatureBadge, SignatureResult } from '../../components/signature'
 import { useAuth } from '../../context/AuthContext'
 import { Alert, KycBadge, LengthHint, LockIcon, PageHeader, Spinner, StatusBadge } from '../../components/ui'
 import { STATUS } from '../../lib/constants'
@@ -25,6 +26,7 @@ export default function CaseDetail() {
   const [keyInput, setKeyInput] = useState('')
   const [unlocked, setUnlocked] = useState(() => new Set())
   const [emails, setEmails] = useState(null)
+  const [sigResults, setSigResults] = useState({})
 
   const load = useCallback(
     () =>
@@ -155,6 +157,20 @@ export default function CaseDetail() {
                         </span>
                         <span className="text-xs text-slate-500">{formatBytes(a.size)}</span>
                         <AccessBadge status={acc.status} />
+                        <SignatureBadge signature={a.signature} />
+                        {a.signature?.signed && (
+                          <button
+                            className="btn-secondary btn-sm"
+                            onClick={() =>
+                              act(async () => {
+                                const r = await api.get(`/officer/attachments/${a.id}/signature/verify`)
+                                setSigResults((m) => ({ ...m, [a.id]: r }))
+                              })
+                            }
+                          >
+                            Verify signature
+                          </button>
+                        )}
                         {acc.officer_can_view ? (
                           acc.has_emailed_key && !unlocked.has(a.id) ? (
                             <button className="btn-primary btn-sm" onClick={() => { setUnlocking(a.id); setKeyInput('') }}>
@@ -169,6 +185,7 @@ export default function CaseDetail() {
                           <LockIcon className="h-4 w-4 text-slate-400" />
                         )}
                       </div>
+                      <SignatureResult result={sigResults[a.id]} />
                       {!acc.officer_can_view && acc.reason_blocked && acc.status !== 'none' && (
                         <p className="mt-1 text-xs text-slate-500">{acc.reason_blocked}</p>
                       )}
