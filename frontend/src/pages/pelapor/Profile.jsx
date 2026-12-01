@@ -4,7 +4,7 @@ import { api, downloadFile } from '../../api/client'
 import CipherSelect from '../../components/CipherSelect'
 import { Alert, KycBadge, PageHeader, Spinner } from '../../components/ui'
 import { useAuth } from '../../context/AuthContext'
-import { formatMs } from '../../lib/format'
+import { formatDate, formatMs } from '../../lib/format'
 
 export default function Profile() {
   const { logout } = useAuth()
@@ -14,10 +14,15 @@ export default function Profile() {
   const [kyc, setKyc] = useState(null)
   const [error, setError] = useState('')
   const [delPass, setDelPass] = useState('')
+  const [signKey, setSignKey] = useState(null)
+  const [keyBusy, setKeyBusy] = useState(false)
 
   useEffect(() => {
     api.get(`/me/profile?cipher=${cipher}`).then(setProfile).catch((e) => setError(e.message))
   }, [cipher])
+  useEffect(() => {
+    api.get('/signing/key').then(setSignKey).catch((e) => setError(e.message))
+  }, [])
   useEffect(() => {
     api.get('/me/ktp').then((k) => setKyc(k.verification)).catch((e) => setError(e.message))
   }, [])
@@ -80,6 +85,55 @@ export default function Profile() {
             ID card scan, verification history, and officers who have viewed it are on the verification page.
           </p>
           <Link to="/pelapor/verifikasi" className="btn-secondary btn-sm">Open verification page</Link>
+        </section>
+
+        <section className="card space-y-3 p-5 lg:col-span-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="font-semibold">Digital signature key</h2>
+            {signKey && (
+              <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset ${signKey.has_key ? 'bg-emerald-50 text-emerald-700 ring-emerald-200' : 'bg-slate-100 text-slate-600 ring-slate-300'}`}>
+                {signKey.has_key ? 'Key pair active' : 'No key pair yet'}
+              </span>
+            )}
+          </div>
+          <p className="text-sm text-slate-500">
+            Used to sign your PDF evidence. It is a separate RSA key from the one used for key exchange; the private key is stored
+            encrypted (AES/DES/RC4) and never leaves the server. The certificate is issued by the Safe Report Root CA.
+          </p>
+          {!signKey ? (
+            <Spinner />
+          ) : signKey.has_key ? (
+            <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
+              {[['Algorithm', signKey.algorithm], ['Subject', signKey.subject], ['Issuer', signKey.issuer], ['Serial', signKey.serial],
+                ['Valid from', formatDate(signKey.not_before)], ['Valid until', formatDate(signKey.not_after)],
+                ['SHA-256 fingerprint', signKey.fingerprint_sha256]].map(([l, v]) => (
+                <div key={l} className={l === 'SHA-256 fingerprint' || l === 'Subject' ? 'sm:col-span-2' : ''}>
+                  <dt className="text-slate-500">{l}</dt>
+                  <dd className="font-mono text-xs break-all">{v}</dd>
+                </div>
+              ))}
+            </dl>
+          ) : (
+            <button
+              className="btn-primary btn-sm"
+              disabled={keyBusy}
+              onClick={() =>
+                act(async () => {
+                  setKeyBusy(true)
+                  try {
+                    setSignKey(await api.post('/signing/key'))
+                  } finally {
+                    setKeyBusy(false)
+                  }
+                })
+              }
+            >
+              {keyBusy ? 'Generating RSA-3072 key pair…' : 'Generate signing key pair'}
+            </button>
+          )}
+          <button type="button" className="text-xs text-brand-700 hover:underline" onClick={() => act(() => downloadFile('/signing/ca.pem', 'safe-report-root-ca.pem'))}>
+            Download Root CA certificate (import into Adobe Reader as a trusted root)
+          </button>
         </section>
 
         <section className="card space-y-3 p-5">
