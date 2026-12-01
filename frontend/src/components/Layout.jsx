@@ -9,11 +9,13 @@ const LINKS = {
     { to: '/pelapor', label: 'My Reports', end: true },
     { to: '/pelapor/lapor-baru', label: 'Create Report' },
     { to: '/pelapor/verifikasi', label: 'ID Verification' },
+    { to: '/pelapor/verifikasi-pdf', label: 'Verify PDF' },
     { to: '/pelapor/profil', label: 'My Data' },
   ],
   petugas: [
     { to: '/petugas', label: 'Case Queue', end: true },
     { to: '/petugas/verifikasi', label: 'ID Verification' },
+    { to: '/petugas/verifikasi-pdf', label: 'Verify PDF' },
     { to: '/petugas/statistik', label: 'Statistics' },
     { to: '/petugas/audit', label: 'Audit Log' },
   ],

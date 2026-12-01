@@ -15,6 +15,7 @@ import Queue from './pages/petugas/Queue'
 import Stats from './pages/petugas/Stats'
 import VerifyDetail from './pages/petugas/VerifyDetail'
 import VerifyQueue from './pages/petugas/VerifyQueue'
+import VerifyPdf from './pages/shared/VerifyPdf'
 
 const HOME = { pelapor: '/pelapor', petugas: '/petugas' }
 
@@ -46,6 +47,7 @@ export default function App() {
           <Route path="/pelapor/laporan/:id" element={<ReportDetail />} />
           <Route path="/pelapor/profil" element={<Profile />} />
           <Route path="/pelapor/verifikasi" element={<Verification />} />
+          <Route path="/pelapor/verifikasi-pdf" element={<VerifyPdf />} />
         </Route>
       </Route>
 
@@ -57,6 +59,7 @@ export default function App() {
           <Route path="/petugas/audit" element={<AuditLog />} />
           <Route path="/petugas/verifikasi" element={<VerifyQueue />} />
           <Route path="/petugas/verifikasi/:userId" element={<VerifyDetail />} />
+          <Route path="/petugas/verifikasi-pdf" element={<VerifyPdf />} />
         </Route>
       </Route>
 
