@@ -4,7 +4,6 @@ import { api, downloadFile, uploadFile } from '../../api/client'
 import CipherSelect from '../../components/CipherSelect'
 import EventTimeline from '../../components/EventTimeline'
 import FilePicker from '../../components/FilePicker'
-import VerifyResult from '../../components/VerifyResult'
 import { OwnerAccessPanel, ShareToggle } from '../../components/access'
 import { OwnerSignaturePanel } from '../../components/signature'
 import { Alert, LengthHint, LockIcon, PageHeader, ProgressBar, Spinner, StatusBadge } from '../../components/ui'
@@ -32,7 +31,6 @@ export default function ReportDetail() {
   const [error, setError] = useState('')
   const [cipher, setCipher] = useState('AES-256-GCM')
   const [msg, setMsg] = useState('')
-  const [verify, setVerify] = useState({})
   const [busy, setBusy] = useState('')
   const [note, setNote] = useState('')
   const [newEvidence, setNewEvidence] = useState([])
@@ -62,11 +60,13 @@ export default function ReportDetail() {
     }
   }
 
-  const runVerify = async (a) => {
-    setBusy(`v-${a.id}`)
+  const downloadEncrypted = async (a) => {
+    setBusy(`e-${a.id}`)
+    setMsg('')
+    setError('')
     try {
-      const r = await api.get(`/attachments/${a.id}/verify`)
-      setVerify((v) => ({ ...v, [a.id]: r }))
+      const m = await downloadFile(`/attachments/${a.id}/download-encrypted?cipher=${cipher}`, `${a.filename}.enc`)
+      setMsg(`${m.name} downloaded as raw ciphertext (${m.cipher}, ${formatBytes(m.size)}). It was not decrypted.`)
     } catch (e) {
       setError(e.message)
     } finally {
@@ -141,7 +141,7 @@ export default function ReportDetail() {
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
               <h2 className="font-semibold text-slate-900">Attachments</h2>
               <div className="flex items-center gap-2 text-xs text-slate-500">
-                Download from copy: <CipherSelect value={cipher} onChange={setCipher} />
+                Download / decrypt from copy: <CipherSelect value={cipher} onChange={setCipher} />
               </div>
             </div>
             <p className="mb-3 flex items-center gap-1.5 text-xs text-slate-500">
@@ -155,8 +155,8 @@ export default function ReportDetail() {
                     <span className="rounded bg-slate-100 px-2 py-0.5 text-xs text-slate-600 capitalize">{a.kind}</span>
                     <span className="min-w-0 flex-1 truncate text-sm">{a.filename}</span>
                     <span className="text-xs text-slate-500">{formatBytes(a.size)}</span>
-                    <button className="btn-secondary btn-sm" disabled={busy === `v-${a.id}`} onClick={() => runVerify(a)}>
-                      {busy === `v-${a.id}` ? 'Checking…' : 'Check 3 ciphers'}
+                    <button className="btn-secondary btn-sm" disabled={busy === `e-${a.id}`} onClick={() => downloadEncrypted(a)}>
+                      {busy === `e-${a.id}` ? 'Downloading…' : 'Download encrypted'}
                     </button>
                     <button className="btn-primary btn-sm" disabled={busy === a.id} onClick={() => download(a)}>
                       {busy === a.id ? 'Decrypting…' : 'Download'}
@@ -164,7 +164,6 @@ export default function ReportDetail() {
                   </div>
                   <OwnerAccessPanel attachment={a} closed={closed} onChanged={load} onError={setError} />
                   <OwnerSignaturePanel attachment={a} hasKey={hasKey} closed={closed} onChanged={load} onError={setError} />
-                  <VerifyResult result={verify[a.id]} />
                 </li>
               ))}
             </ul>

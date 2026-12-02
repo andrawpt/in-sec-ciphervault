@@ -1,3 +1,4 @@
+import base64
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -38,6 +39,25 @@ def download(att_id: str, cipher: str = Depends(cipher_query), user=Depends(get_
         headers={"X-Cipher": cipher, "X-Integrity": "verified", "X-Decrypt-Ms": f"{ms:.3f}",
                  "Cache-Control": "no-store"},
         background=BackgroundTask(path.unlink, missing_ok=True),
+    )
+
+
+@router.get("/{att_id}/download-encrypted")
+def download_encrypted(att_id: str, cipher: str = Depends(cipher_query), user=Depends(get_current_user),
+                       db=Depends(get_db)):
+    """Owner-only download of the raw stored ciphertext (no decryption, no new key)."""
+    _owned(db, att_id, user)
+    raw = vault.raw_ciphertext(db, "attachment", att_id, "content", cipher)
+    if raw is None or raw["path"] is None or not raw["path"].is_file():
+        raise HTTPException(404, "Ciphertext not found")
+    filename = vault.read_text(db, "attachment", att_id, "filename") or f"attachment-{att_id[:8]}"
+    suffix = vault.CIPHER_DIRS[cipher]
+    audit.log(db, user, "attachment.download_encrypted", "attachment", att_id, f"cipher={cipher}")
+    db.commit()
+    return FileResponse(
+        raw["path"], media_type="application/octet-stream", filename=f"{filename}.{suffix}.enc",
+        headers={"X-Cipher": cipher, "X-IV": base64.b64encode(raw["iv"]).decode(),
+                 "X-Tag": base64.b64encode(raw["tag"]).decode(), "Cache-Control": "no-store"},
     )
 
 

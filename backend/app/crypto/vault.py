@@ -173,6 +173,25 @@ def decrypt_to_tempfile(db, ref_type, ref_id, field, cipher=DEFAULT_CIPHER) -> t
         raise
 
 
+def raw_ciphertext(db, ref_type, ref_id, field, cipher=DEFAULT_CIPHER) -> dict | None:
+    """Return the stored ciphertext exactly as it sits in storage: no decryption, no key material.
+
+    ``path`` is set for file-backed items, ``data`` for items stored inline in the database.
+    ``iv`` and ``tag`` are public parameters of the cipher; the wrapped key is never returned.
+    """
+    row = _row(db, ref_type, ref_id, field, cipher)
+    if row is None:
+        return None
+    path = None
+    if row["path"]:
+        storage = get_settings().storage_dir.resolve()
+        path = (storage / row["path"]).resolve()
+        if not path.is_relative_to(storage):
+            raise IntegrityError("Ciphertext path is outside storage")
+    return {"path": path, "data": row["ciphertext"], "iv": bytes(row["iv"]), "tag": bytes(row["tag"]),
+            "size": row["cipher_size"], "cipher": row["cipher"]}
+
+
 def verify_all(db, ref_type, ref_id, field) -> list[dict]:
     results = []
     for name in SUITES:

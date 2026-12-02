@@ -131,7 +131,7 @@ export default function Profile() {
               {keyBusy ? 'Generating RSA-3072 key pair…' : 'Generate signing key pair'}
             </button>
           )}
-          <button type="button" className="text-xs text-brand-700 hover:underline" onClick={() => act(() => downloadFile('/signing/ca.pem', 'safe-report-root-ca.pem'))}>
+          <button type="button" className={`text-xs text-brand-700 hover:underline ${signKey && !signKey.has_key ? 'ml-3' : ''}`} onClick={() => act(() => downloadFile('/signing/ca.pem', 'safe-report-root-ca.pem'))}>
             Download Root CA certificate (import into Adobe Reader as a trusted root)
           </button>
         </section>

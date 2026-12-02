@@ -3,7 +3,6 @@ import { Link } from 'react-router-dom'
 import { downloadFile, uploadFile, api } from '../../api/client'
 import FilePicker from '../../components/FilePicker'
 import KycHistory from '../../components/KycHistory'
-import VerifyResult from '../../components/VerifyResult'
 import { Alert, Field, KycBadge, PageHeader, ProgressBar, Spinner } from '../../components/ui'
 import { OFFICER_UNIT } from '../../lib/constants'
 import { formatBytes, formatDate } from '../../lib/format'
@@ -25,7 +24,6 @@ export default function Verification() {
   const [progress, setProgress] = useState(null)
   const [error, setError] = useState('')
   const [msg, setMsg] = useState('')
-  const [check, setCheck] = useState(null)
 
   const load = useCallback(() => api.get('/me/ktp').then(setInfo).catch((e) => setError(e.message)), [])
   useEffect(() => {
@@ -81,15 +79,14 @@ export default function Verification() {
             <div className="flex flex-wrap items-center gap-3 rounded-lg bg-slate-50 px-3 py-2 text-sm">
               <span className="min-w-0 flex-1 truncate">{info.filename}</span>
               <span className="text-xs text-slate-500">{formatBytes(info.size)} · {formatDate(info.created_at)}</span>
-              <button className="btn-secondary btn-sm" onClick={() => api.get(`/attachments/${info.id}/verify`).then(setCheck).catch((e) => setError(e.message))}>
-                Check 3 ciphers
+              <button className="btn-secondary btn-sm" onClick={() => downloadFile(`/attachments/${info.id}/download-encrypted`, `${info.filename}.enc`).catch((e) => setError(e.message))}>
+                Download encrypted
               </button>
-              <button className="btn-secondary btn-sm" onClick={() => downloadFile(`/attachments/${info.id}/download`, info.filename).catch((e) => setError(e.message))}>
+              <button className="btn-primary btn-sm" onClick={() => downloadFile(`/attachments/${info.id}/download`, info.filename).catch((e) => setError(e.message))}>
                 Download
               </button>
             </div>
           )}
-          <VerifyResult result={check} />
           <Field label={needUpload ? 'Scan or photo of ID card' : 'Replace ID card'} hint="Make sure the entire card is visible and the ID number is legible.">
             <FilePicker kind="ktp" files={file} onChange={setFile} multiple={false} onError={setError} />
           </Field>
